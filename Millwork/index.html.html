@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Millwork Price List</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #e8e0d6; font-family: 'DM Sans', sans-serif; min-height: 100vh; padding-bottom: 60px; }
+  input, select, button { font-family: 'DM Sans', sans-serif; }
+  .header { padding: 28px 28px 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .header-title .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: #777; margin-bottom: 4px; }
+  .header-title h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: #f0e8dc; }
+  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .status-badge { font-size: 11px; font-weight: 500; padding: 4px 10px; background: #1a1a1a; border-radius: 6px; }
+  .status-saved { color: #6cc896; } .status-error { color: #c86c6c; } .status-loading { color: #c8a06c; }
+  .item-count { font-size: 11px; color: #666; font-family: 'JetBrains Mono', monospace; }
+  .btn { padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; border: 1px solid #444; background: #1e1e1e; color: #e8e0d6; }
+  .btn:hover { background: #2a2a2a; }
+  .btn-ghost { background: transparent; border-color: #333; color: #777; font-size: 11px; padding: 8px 12px; }
+  .btn-ghost:hover { color: #aaa; }
+  .filters { padding: 0 28px; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .search-input { flex: 1 1 200px; padding: 9px 14px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; color: #e8e0d6; font-size: 13px; outline: none; }
+  .search-input:focus { border-color: #444; }
+  .filter-select { padding: 9px 14px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; color: #e8e0d6; font-size: 13px; outline: none; }
+  .table-area { padding: 0 28px; overflow-x: auto; }
+  .empty-state { text-align: center; padding: 60px; color: #555; }
+  .category-block { margin-bottom: 28px; }
+  .category-label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 5px 14px; border-radius: 6px; }
+  .category-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .category-name { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+  .category-count { font-size: 11px; color: #666; font-family: 'JetBrains Mono', monospace; }
+  .subgroup { margin-bottom: 18px; }
+  .subgroup-header { display: flex; align-items: center; gap: 10px; padding: 8px 10px 6px; }
+  .subgroup-bar { width: 3px; height: 16px; border-radius: 2px; flex-shrink: 0; }
+  .subgroup-name { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .subgroup-count { font-size: 10px; color: #555; font-family: 'JetBrains Mono', monospace; }
+  .subgroup-line { flex: 1; height: 1px; background: #222; margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { border-bottom: 1px solid #2a2a2a; }
+  th { text-align: left; padding: 8px 10px; font-size: 10px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; user-select: none; white-space: nowrap; }
+  th.price-col { text-align: right; } th:hover { color: #999; }
+  tbody tr { border-bottom: 1px solid #1e1e1e; transition: background 0.15s; }
+  tbody tr:hover { background: #1a1a1a; }
+  td { padding: 10px 10px; }
+  td.product-col { max-width: 320px; color: #ddd; font-weight: 500; }
+  td.price-col { text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; }
+  td.unit-col { color: #888; font-size: 12px; } td.supplier-col { color: #999; font-size: 12px; }
+  td.date-col { color: #666; font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+  td.notes-col { color: #666; font-size: 11px; font-style: italic; max-width: 180px; }
+  td.actions-col { text-align: right; white-space: nowrap; width: 60px; }
+  .edit-btn { background: none; border: none; color: #666; cursor: pointer; font-size: 13px; padding: 2px 6px; }
+  .edit-btn:hover { color: #aaa; }
+  .delete-btn { background: none; border: none; color: #553333; cursor: pointer; font-size: 13px; padding: 2px 6px; }
+  .delete-btn:hover { color: #c86c6c; }
+  .footer { padding: 20px 28px 0; font-size: 10px; color: #444; font-family: 'JetBrains Mono', monospace; }
+  .offline-banner { background: #3d1a1a; border-bottom: 1px solid #5a2222; padding: 8px 28px; font-size: 12px; color: #e08080; display: none; }
+  .modal-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); }
+  .modal-box { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 28px 32px; min-width: 380px; max-width: 520px; width: 90%; box-shadow: 0 24px 80px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-size: 17px; font-weight: 600; color: #e8e0d6; }
+  .modal-close { background: none; border: none; color: #777; font-size: 22px; cursor: pointer; padding: 0 4px; line-height: 1; }
+  .modal-close:hover { color: #ccc; }
+  .field-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 5px; }
+  .field-group { margin-bottom: 14px; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field-group { flex: 1; }
+  .field-input { width: 100%; padding: 9px 12px; background: #111; border: 1px solid #333; border-radius: 6px; color: #e8e0d6; font-size: 13px; outline: none; }
+  .field-input:focus { border-color: #555; }
+  .save-btn { width: 100%; padding: 10px; background: #c8956c; color: #111; border: none; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; margin-top: 4px; }
+  .save-btn:hover { background: #d4a07a; }
+  .hidden { display: none; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #6cc896; display: inline-block; margin-right: 5px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<div class="offline-banner" id="offlineBanner">&#9888; Unable to reach database. Check your internet connection.</div>
+
+<div class="header">
+  <div class="header-title">
+    <div class="eyebrow">Millwork</div>
+    <h1>Price List</h1>
+  </div>
+  <div class="header-actions">
+    <span id="statusBadge" class="status-badge hidden"></span>
+    <span id="itemCount" class="item-count">Loading...</span>
+    <button class="btn" onclick="openAddModal()">+ Add Item</button>
+    <button class="btn btn-ghost" onclick="confirmReset()">Reset</button>
+  </div>
+</div>
+
+<div class="filters">
+  <input type="text" id="searchInput" class="search-input" placeholder="Search products, suppliers, notes..." oninput="renderTable()"/>
+  <select id="catFilter" class="filter-select" onchange="renderTable()"><option value="All">All Categories</option></select>
+  <select id="supplierFilter" class="filter-select" onchange="renderTable()"><option value="All">All Suppliers</option></select>
+</div>
+
+<div class="table-area" id="tableArea">
+  <div class="empty-state">Connecting to database...</div>
+</div>
+
+<div class="footer"><span class="sync-dot"></span>Live sync via Firebase &middot; Changes are shared instantly with everyone</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay hidden" id="editModal" onclick="if(event.target===this)closeModal('editModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Edit Item</span>
+      <button class="modal-close" onclick="closeModal('editModal')">&times;</button>
+    </div>
+    <div class="field-group"><label class="field-label">Product</label><input class="field-input" id="edit_product"/></div>
+    <div class="field-row">
+      <div class="field-group"><label class="field-label">Category</label>
+        <select class="field-input" id="edit_category">
+          <option>Plywood</option><option>S4S Lumber</option><option>Thermal Modified Lumber</option><option>Primed Finger Jointed Poplar</option><option>Rough Sawn Lumber</option>
+        </select>
+      </div>
+      <div class="field-group"><label class="field-label">Subcategory</label><input class="field-input" id="edit_subcategory"/></div>
+    </div>
+    <div class="field-row">
+      <div class="field-group"><label class="field-label">Price</label><input class="field-input" type="number" step="0.001" id="edit_price"/></div>
+      <div class="field-group"><label class="field-label">Unit</label>
+        <select class="field-input" id="edit_unit"><option>sheet</option><option>LF</option><option>BF</option></select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group"><label class="field-label">Supplier</label><input class="field-input" id="edit_supplier"/></div>
+      <div class="field-group"><label class="field-label">Date Quoted</label><input class="field-input" type="date" id="edit_date"/></div>
+    </div>
+    <div class="field-group"><label class="field-label">Notes</label><input class="field-input" id="edit_notes"/></div>
+    <button class="save-btn" onclick="saveEdit()">Save Changes</button>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay hidden" id="addModal" onclick="if(event.target===this)closeModal('addModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Add New Item</span>
+      <button class="modal-close" onclick="closeModal('addModal')">&times;</button>
+    </div>
+    <div class="field-group"><label class="field-label">Product</label><input class="field-input" id="add_product" placeholder="e.g. 3/4 4x8 White Oak Plywood"/></div>
+    <div class="field-row">
+      <div class="field-group"><label class="field-label">Category</label>
+        <select class="field-input" id="add_category">
+          <option>Plywood</option><option>S4S Lumber</option><option>Thermal Modified Lumber</option><option>Primed Finger Jointed Poplar</option><option>Rough Sawn Lumber</option>
+        </select>
+      </div>
+      <div class="field-group"><label class="field-label">Subcategory</label><input class="field-input" id="add_subcategory" placeholder="e.g. Maple"/></div>
+    </div>
+    <div class="field-row">
+      <div class="field-group"><label class="field-label">Price</label><input class="field-input" type="number" step="0.001" id="add_price" placeholder="0.00"/></div>
+      <div class="field-group"><label class="field-label">Unit</label>
+        <select class="field-input" id="add_unit"><option>sheet</option><option>LF</option><option>BF</option></select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group"><label class="field-label">Supplier</label><input class="field-input" id="add_supplier" placeholder="e.g. Atlantic Plywood"/></div>
+      <div class="field-group"><label class="field-label">Date Quoted</label><input class="field-input" type="date" id="add_date"/></div>
+    </div>
+    <div class="field-group"><label class="field-label">Notes</label><input class="field-input" id="add_notes" placeholder="Optional"/></div>
+    <button class="save-btn" onclick="saveAdd()">Add to Price List</button>
+  </div>
+</div>
+
+<script>
+const DB_URL = "https://millwork-price-list-default-rtdb.firebaseio.com/pricelist";
+
+const CATEGORY_COLORS = {
+  "Plywood":                      { accent:"#c8956c", badge:"#3d2a14" },
+  "S4S Lumber":                   { accent:"#6ca8c8", badge:"#142a3d" },
+  "Thermal Modified Lumber":      { accent:"#b86cc8", badge:"#2a143d" },
+  "Primed Finger Jointed Poplar": { accent:"#6cc88a", badge:"#143d22" },
+  "Rough Sawn Lumber":            { accent:"#d4b86a", badge:"#3d3018" },
+};
+const SUBCATEGORY_ACCENTS = {
+  "Maple":"#d4a574","MDF":"#a8b4a0","White Oak":"#c8b896",
+  "S4S Boards":"#7cd4a0","5/4 Boards":"#5cc4b0",
+  "Shiplap / Nickel Gap":"#8ad4c0","T&G Shiplap / Nickel Gap":"#6ac4a8",
+  "V-Joint Back":"#a0d4b0","Bendy Ply":"#d4c074",
+};
+const SUBGROUP_CATS = ["Plywood","Primed Finger Jointed Poplar"];
+const UNIT_LABELS = {sheet:"/sheet",LF:"/LF",BF:"/BF"};
+
+const DEFAULT_DATA = [
+  {id:"a1",category:"Plywood",subcategory:"Maple",product:'Garnica 3/4" 4x10 Raw Maple Plywood',price:155.00,unit:"sheet",date:"2026-04-13",supplier:"Garnica",notes:""},
+  {id:"a2",category:"Plywood",subcategory:"Maple",product:'Garnica 3/4" 4x8 Raw Maple Plywood',price:81.60,unit:"sheet",date:"2026-04-13",supplier:"Garnica",notes:""},
+  {id:"a3",category:"Plywood",subcategory:"MDF",product:'1/4" 4x8 A Grade MDF',price:12.52,unit:"sheet",date:"2026-02-05",supplier:"Hood",notes:""},
+  {id:"a4",category:"Plywood",subcategory:"MDF",product:'1/4" 4x10 GP MDF',price:23.47,unit:"sheet",date:"2026-02-05",supplier:"Atlantic Plywood",notes:""},
+  {id:"a5",category:"Plywood",subcategory:"MDF",product:'1/4" 4x8 GP MDF',price:16.17,unit:"sheet",date:"2026-02-05",supplier:"Atlantic Plywood",notes:""},
+  {id:"a6",category:"Plywood",subcategory:"Bendy Ply",product:"Kerfkore SOFlex 8x4 Bendy Ply",price:215.00,unit:"sheet",date:"2026-03-22",supplier:"Atlantic Plywood",notes:""},
+  {id:"a7",category:"Plywood",subcategory:"White Oak",product:"3/4 4x8 A1 PS Elegance White Oak VC",price:139.45,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Plain Sliced"},
+  {id:"a8",category:"Plywood",subcategory:"White Oak",product:"3/4 4x8 A1 PS White Oak SM&N VC",price:128.94,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Plain Sliced"},
+  {id:"a9",category:"Plywood",subcategory:"White Oak",product:"3/4 4x10 B1 PS White Oak VC",price:203.76,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Plain Sliced"},
+  {id:"a10",category:"Plywood",subcategory:"White Oak",product:"3/4 4x10 A1 PS Elegance White Oak VC",price:221.39,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Plain Sliced"},
+  {id:"a11",category:"Plywood",subcategory:"White Oak",product:"3/4 4x8 A1 Rift White Oak / Rift White Back VC",price:138.86,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Rift Cut"},
+  {id:"a12",category:"Plywood",subcategory:"White Oak",product:"3/4 4x8 A1 Rift White Oak Rift BK Plmaply VC",price:140.59,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Rift Cut Combi Core"},
+  {id:"a13",category:"Plywood",subcategory:"White Oak",product:"3/4 4x10 A1 Rift Elegance White Oak VC",price:225.05,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Rift Cut"},
+  {id:"a14",category:"Plywood",subcategory:"White Oak",product:"3/4 4x10 A1 Rift White Oak Rift BK MDF",price:187.02,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Rift Cut MDF Core"},
+  {id:"a15",category:"Plywood",subcategory:"White Oak",product:"3/4 4x10 A1 Rift White Oak / Rift BKS VC",price:249.45,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Rift Cut"},
+  {id:"a16",category:"Plywood",subcategory:"White Oak",product:"1/2 4x8 A-1 Rift White Oak Rift White Oak VC",price:118.88,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Rift Cut"},
+  {id:"a17",category:"Plywood",subcategory:"White Oak",product:"1/2 4x8 B-2 P/S White Oak VC",price:85.83,unit:"sheet",date:"2026-01-13",supplier:"Atlantic Plywood",notes:"Plain Sliced"},
+  {id:"b1",category:"S4S Lumber",subcategory:"",product:"13/16 Prime White Oak S2S SLR1E RW x 121 (4/4 SLR)",price:6.68,unit:"BF",date:"2026-01-13",supplier:"Atlantic Plywood",notes:""},
+  {id:"b2",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 2" x 1" (1000 LF min)',price:0.40,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b3",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 4" x 1" (1000 LF min)',price:0.80,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b4",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 6" x 1" (1000 LF min)',price:1.20,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b5",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 8" x 1" (1000 LF min)',price:1.75,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b6",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 10" x 1" (1000 LF min)',price:2.20,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b7",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 12" x 1" (1000 LF min)',price:2.85,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b8",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 2" x 1-1/4" (1000 LF min)',price:0.52,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b9",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 4" x 1-1/4" (1000 LF min)',price:1.04,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b10",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 6" x 1-1/4" (1000 LF min)',price:1.56,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b11",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 8" x 1-1/4" (1000 LF min)',price:2.19,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b12",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 10" x 1-1/4" (1000 LF min)',price:2.97,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b13",category:"S4S Lumber",subcategory:"",product:'Poplar S4S 12" x 1-1/4" (1000 LF min)',price:3.80,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b14",category:"S4S Lumber",subcategory:"",product:'White Oak S4S 2" x 1" (500 LF min)',price:1.00,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b15",category:"S4S Lumber",subcategory:"",product:'White Oak S4S 4" x 1" (500 LF min)',price:2.75,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b16",category:"S4S Lumber",subcategory:"",product:'White Oak S4S 6" x 1" (500 LF min)',price:3.99,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b17",category:"S4S Lumber",subcategory:"",product:'White Oak S4S 8" x 1" (500 LF min)',price:5.50,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b18",category:"S4S Lumber",subcategory:"",product:'White Oak S4S 10" x 1" (500 LF min)',price:8.25,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"b19",category:"S4S Lumber",subcategory:"",product:'White Oak S4S 12" x 1" (500 LF min)',price:10.75,unit:"LF",date:"2026-04-13",supplier:"Blandy's / Ellis Reid",notes:""},
+  {id:"c1",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Poplar S4S 2" x 1"',price:0.90,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:"500 LF min"},
+  {id:"c2",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Poplar S4S 4" x 1"',price:1.75,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:"500 LF min"},
+  {id:"c3",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Poplar S4S 6" x 1"',price:2.50,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c4",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Poplar S4S 8" x 1"',price:3.78,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c5",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Poplar S4S 10" x 1"',price:4.68,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c6",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Poplar S4S 12" x 1"',price:5.75,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c7",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Ash 2" x 1"',price:1.00,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c8",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Ash 4" x 1"',price:2.00,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c9",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Ash 6" x 1"',price:3.25,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c10",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Ash 8" x 1"',price:4.75,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c11",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Ash 10" x 1"',price:6.83,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"c12",category:"Thermal Modified Lumber",subcategory:"",product:'Thermal Ash 12" x 1"',price:8.50,unit:"LF",date:"2026-04-13",supplier:"Emberline",notes:""},
+  {id:"d1",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x2 S4S 21/32\" x 1-1/2\" x 16'",price:0.285,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,700 / Mini 560 LF @ $0.250/LF"},
+  {id:"d2",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x4 S4S 21/32\" x 3-1/2\" x 16'",price:0.565,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,696 / Mini 240 LF @ $0.500/LF"},
+  {id:"d3",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x4 S4S 21/32\" x 3-1/2\" x 17'",price:0.565,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,696 / Mini 240 LF @ $0.500/LF"},
+  {id:"d4",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x5 S4S 21/32\" x 4-1/2\" x 16'",price:0.730,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,756 / Mini 180 LF @ $0.645/LF"},
+  {id:"d5",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x6 S4S 21/32\" x 5-1/2\" x 16'",price:0.875,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,750 / Mini 160 LF @ $0.765/LF"},
+  {id:"d6",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x8 S4S 21/32\" x 7-1/4\" x 16'",price:1.180,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,769 / Mini 120 LF @ $1.030/LF"},
+  {id:"d7",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x10 S4S 21/32\" x 9-1/4\" x 16'",price:1.515,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,819 / Mini 80 LF @ $1.335/LF"},
+  {id:"d8",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x12 S4S 21/32\" x 11-1/4\" x 16'",price:1.890,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,890 / Mini 72 LF @ $1.650/LF"},
+  {id:"d9",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x3 S4S 23/32\" x 2-1/2\" x 16'",price:0.455,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,820 / Mini 306 LF @ $0.405/LF"},
+  {id:"d10",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x4 S4S 23/32\" x 3-1/2\" x 16'",price:0.600,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,803 / Mini 216 LF @ $0.530/LF"},
+  {id:"d11",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x4 S4S 23/32\" x 3-1/2\" x 17'",price:0.600,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,803 / Mini 216 LF @ $0.530/LF"},
+  {id:"d12",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x6 S4S 23/32\" x 5-1/2\" x 16'",price:0.920,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,840 / Mini 144 LF @ $0.815/LF"},
+  {id:"d13",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x8 S4S 23/32\" x 7-1/4\" x 16'",price:1.235,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,852 / Mini 108 LF @ $1.095/LF"},
+  {id:"d14",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x10 S4S 23/32\" x 9-1/4\" x 16'",price:1.660,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $1,993 / Mini 72 LF @ $1.455/LF"},
+  {id:"d15",category:"Primed Finger Jointed Poplar",subcategory:"S4S Boards",product:"SBP Prime 1x12 S4S 23/32\" x 11-1/4\" x 16'",price:2.060,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,060 / Mini 54 LF @ $1.800/LF"},
+  {id:"d16",category:"Primed Finger Jointed Poplar",subcategory:"5/4 Boards",product:"SBP Prime 5/4x4 S4S 1-1/16\" x 5-1/2\" x 16'",price:0.950,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,279 / Mini 144 LF @ $0.840/LF"},
+  {id:"d17",category:"Primed Finger Jointed Poplar",subcategory:"5/4 Boards",product:"SBP Prime 5/4x6 S4S 1-1/16\" x 5-1/2\" x 16'",price:1.470,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,352 / Mini 96 LF @ $1.315/LF"},
+  {id:"d18",category:"Primed Finger Jointed Poplar",subcategory:"Shiplap / Nickel Gap",product:"Primed 1x6 Shiplap/Nickel Gap 5/8\" x 5-1/2\" x 16'",price:1.115,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,230 / Mini 176 LF @ $1.000/LF"},
+  {id:"d19",category:"Primed Finger Jointed Poplar",subcategory:"Shiplap / Nickel Gap",product:"Primed 1x8 Shiplap/Nickel Gap 5/8\" x 7-1/4\" x 16'",price:1.500,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,249 / Mini 110 LF @ $1.345/LF"},
+  {id:"d20",category:"Primed Finger Jointed Poplar",subcategory:"T&G Shiplap / Nickel Gap",product:"Primed T&G 1x6 Shiplap/Nickel Gap 5/8\" x 5-1/4\" x 16'",price:1.115,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,230 / Mini 176 LF @ $1.000/LF"},
+  {id:"d21",category:"Primed Finger Jointed Poplar",subcategory:"T&G Shiplap / Nickel Gap",product:"Primed T&G 1x8 Shiplap/Nickel Gap 5/8\" x 7-1/4\" x 16'",price:1.500,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,249 / Mini 110 LF @ $1.345/LF"},
+  {id:"d22",category:"Primed Finger Jointed Poplar",subcategory:"V-Joint Back",product:"Primed 1x4 E&CB V-JT Back 21/32\" x 3-1/2\" x 16'",price:0.765,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,298 / Mini 240 LF @ $0.695/LF"},
+  {id:"d23",category:"Primed Finger Jointed Poplar",subcategory:"V-Joint Back",product:"Primed 1x6 E&CB V-JT Back 21/32\" x 5-1/2\" x 16'",price:1.115,unit:"LF",date:"2025-10-27",supplier:"US Lumber",notes:"Broken UT $2,230 / Mini 160 LF @ $1.000/LF"}
+];
+
+let items = [];
+let sortField = "product", sortDir = "asc";
+let editingId = null, saveTimer = null;
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+async function loadData() {
+  try {
+    const res = await fetch(DB_URL + ".json");
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    if (data && Array.isArray(data) && data.length > 0) {
+      items = data;
+    } else {
+      items = DEFAULT_DATA.map(d=>({...d}));
+      await saveData(false);
+    }
+    document.getElementById("offlineBanner").style.display = "none";
+  } catch(e) {
+    document.getElementById("offlineBanner").style.display = "block";
+    items = DEFAULT_DATA.map(d=>({...d}));
+  }
+  rebuildFilters();
+  renderTable();
+  startPolling();
+}
+
+async function saveData(showMsg=true) {
+  try {
+    const res = await fetch(DB_URL + ".json", {
+      method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(items)
+    });
+    if (!res.ok) throw new Error();
+    if (showMsg) flash("Saved","saved");
+    document.getElementById("offlineBanner").style.display = "none";
+  } catch(e) {
+    if (showMsg) flash("Save failed","error");
+    document.getElementById("offlineBanner").style.display = "block";
+  }
+}
+
+function debounceSave() { clearTimeout(saveTimer); saveTimer = setTimeout(()=>saveData(true), 600); }
+
+function startPolling() {
+  setInterval(async () => {
+    try {
+      const res = await fetch(DB_URL + ".json");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data) && JSON.stringify(data) !== JSON.stringify(items)) {
+        items = data; rebuildFilters(); renderTable();
+      }
+    } catch(e) {}
+  }, 8000);
+}
+
+function flash(msg, type) {
+  const el = document.getElementById("statusBadge");
+  el.textContent = msg; el.className = "status-badge status-"+type;
+  el.classList.remove("hidden");
+  setTimeout(()=>el.classList.add("hidden"), 2000);
+}
+
+function rebuildFilters() {
+  const cats = ["All",...Array.from(new Set(items.map(i=>i.category)))];
+  const sups = ["All",...Array.from(new Set(items.map(i=>i.supplier))).sort()];
+  const cs = document.getElementById("catFilter"), ss = document.getElementById("supplierFilter");
+  const pc = cs.value, ps = ss.value;
+  cs.innerHTML = cats.map(c=>`<option value="${c}">${c==="All"?"All Categories":c}</option>`).join("");
+  ss.innerHTML = sups.map(s=>`<option value="${s}">${s==="All"?"All Suppliers":s}</option>`).join("");
+  if (cats.includes(pc)) cs.value=pc;
+  if (sups.includes(ps)) ss.value=ps;
+}
+
+function getFiltered() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const cat = document.getElementById("catFilter").value;
+  const sup = document.getElementById("supplierFilter").value;
+  return items.filter(i => {
+    if (cat!=="All" && i.category!==cat) return false;
+    if (sup!=="All" && i.supplier!==sup) return false;
+    if (q) return [i.product,i.supplier,i.notes,i.subcategory].some(v=>(v||"").toLowerCase().includes(q));
+    return true;
+  });
+}
+
+function getSorted(arr) {
+  return [...arr].sort((a,b)=>{
+    let va=a[sortField],vb=b[sortField];
+    if(sortField==="price"){va=Number(va);vb=Number(vb);}
+    else{va=String(va||"").toLowerCase();vb=String(vb||"").toLowerCase();}
+    if(va<vb) return sortDir==="asc"?-1:1;
+    if(va>vb) return sortDir==="asc"?1:-1;
+    return 0;
+  });
+}
+
+function fmtPrice(p) {
+  const n=Number(p);
+  if(n<10){let s=n.toFixed(3).replace(/0+$/,"").replace(/\.$/,"");return"$"+s;}
+  return"$"+n.toFixed(2);
+}
+
+function handleSort(f) {
+  if(sortField===f) sortDir=sortDir==="asc"?"desc":"asc";
+  else{sortField=f;sortDir="asc";}
+  renderTable();
+}
+
+function renderTable() {
+  const filtered=getFiltered(), sorted=getSorted(filtered);
+  document.getElementById("itemCount").textContent = filtered.length+" items";
+  if(!sorted.length){document.getElementById("tableArea").innerHTML='<div class="empty-state">No items match your filters.</div>';return;}
+  const grouped={},catOrder=[];
+  sorted.forEach(i=>{if(!grouped[i.category]){grouped[i.category]=[];catOrder.push(i.category);}grouped[i.category].push(i);});
+  const uCats=[...new Set(catOrder)];
+  const arrow=f=>sortField===f?(sortDir==="asc"?" ▲":" ▼"):"";
+  const cols=[{key:"product",label:"Product"},{key:"price",label:"Price",cls:"price-col"},{key:"unit",label:"Unit"},{key:"supplier",label:"Supplier"},{key:"date",label:"Quoted"},{key:"notes",label:"Notes"}];
+  let html="";
+  uCats.forEach(cat=>{
+    const rows=grouped[cat], colors=CATEGORY_COLORS[cat]||{accent:"#aaa",badge:"#222"};
+    html+=`<div class="category-block"><div class="category-label" style="background:${colors.badge}"><div class="category-dot" style="background:${colors.accent}"></div><span class="category-name" style="color:${colors.accent}">${esc(cat)}</span><span class="category-count">${rows.length}</span></div>`;
+    const hasSub=SUBGROUP_CATS.includes(cat)&&rows.some(r=>r.subcategory);
+    let sgs;
+    if(hasSub){const o=[],m={};rows.forEach(r=>{const k=r.subcategory||"Other";if(!m[k]){m[k]=[];o.push(k);}m[k].push(r);});sgs=[...new Set(o)].map(k=>({label:k,items:m[k]}));}
+    else sgs=[{label:null,items:rows}];
+    sgs.forEach((sg,sgi)=>{
+      html+=`<div class="subgroup">`;
+      if(sg.label){const sc=SUBCATEGORY_ACCENTS[sg.label]||colors.accent;html+=`<div class="subgroup-header" style="margin-top:${sgi>0?14:2}px"><div class="subgroup-bar" style="background:${sc}"></div><span class="subgroup-name" style="color:${sc}">${esc(sg.label)}</span><span class="subgroup-count">${sg.items.length}</span><div class="subgroup-line"></div></div>`;}
+      html+=`<table><thead><tr>`;
+      cols.forEach(c=>{html+=`<th class="${c.cls||""}" onclick="handleSort('${c.key}')">${c.label}${arrow(c.key)}</th>`;});
+      html+=`<th></th></tr></thead><tbody>`;
+      sg.items.forEach(row=>{
+        html+=`<tr><td class="product-col">${esc(row.product)}</td><td class="price-col" style="color:${colors.accent}">${fmtPrice(row.price)}</td><td class="unit-col">${UNIT_LABELS[row.unit]||row.unit}</td><td class="supplier-col">${esc(row.supplier)}</td><td class="date-col">${esc(row.date)}</td><td class="notes-col">${esc(row.notes)}</td><td class="actions-col"><button class="edit-btn" onclick="openEditModal('${row.id}')">&#9998;</button><button class="delete-btn" onclick="deleteItem('${row.id}')">&#x2715;</button></td></tr>`;
+      });
+      html+=`</tbody></table></div>`;
+    });
+    html+=`</div>`;
+  });
+  document.getElementById("tableArea").innerHTML=html;
+}
+
+function openEditModal(id) {
+  const item=items.find(i=>i.id===id); if(!item) return;
+  editingId=id;
+  ["product","category","subcategory","price","unit","supplier","date","notes"].forEach(f=>{
+    document.getElementById("edit_"+f).value=item[f]||"";
+  });
+  document.getElementById("editModal").classList.remove("hidden");
+}
+
+function saveEdit() {
+  const idx=items.findIndex(i=>i.id===editingId); if(idx===-1) return;
+  ["product","category","subcategory","unit","supplier","date","notes"].forEach(f=>{
+    items[idx][f]=document.getElementById("edit_"+f).value;
+  });
+  items[idx].price=parseFloat(document.getElementById("edit_price").value)||0;
+  closeModal("editModal"); rebuildFilters(); renderTable(); debounceSave();
+}
+
+function openAddModal() {
+  ["product","subcategory","supplier","notes"].forEach(f=>document.getElementById("add_"+f).value="");
+  document.getElementById("add_category").value="Plywood";
+  document.getElementById("add_price").value="";
+  document.getElementById("add_unit").value="sheet";
+  document.getElementById("add_date").value=new Date().toISOString().slice(0,10);
+  document.getElementById("addModal").classList.remove("hidden");
+}
+
+function saveAdd() {
+  const product=document.getElementById("add_product").value.trim();
+  const price=document.getElementById("add_price").value;
+  if(!product||!price) return;
+  items.push({id:genId(),product,category:document.getElementById("add_category").value,subcategory:document.getElementById("add_subcategory").value,price:parseFloat(price)||0,unit:document.getElementById("add_unit").value,supplier:document.getElementById("add_supplier").value,date:document.getElementById("add_date").value,notes:document.getElementById("add_notes").value});
+  closeModal("addModal"); rebuildFilters(); renderTable(); debounceSave();
+}
+
+function deleteItem(id) {
+  if(!confirm("Delete this item?")) return;
+  items=items.filter(i=>i.id!==id); rebuildFilters(); renderTable(); debounceSave();
+}
+
+async function confirmReset() {
+  if(!confirm("Reset all data to defaults? This cannot be undone.")) return;
+  items=DEFAULT_DATA.map(d=>({...d})); rebuildFilters(); renderTable(); await saveData(true);
+}
+
+function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+loadData();
+</script>
+</body>
+</html>
